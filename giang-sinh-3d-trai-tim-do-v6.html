@@ -1,0 +1,1355 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Đêm Giáng Sinh 3D Trái Tim Đỏ Rực</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      background-color: #030104;
+      background-image: radial-gradient(circle at 50% 36%, #1f050b 0%, #090104 58%, #000000 100%);
+      color: #ffffff;
+      overflow: hidden;
+      position: fixed;
+      inset: 0;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    canvas#snow-canvas {
+      position: fixed;
+      top: 0; left: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 1;
+    }
+
+    canvas#ambient-fireflies {
+      position: fixed;
+      top: 0; left: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 2;
+    }
+
+    .screen {
+      display: none;
+      width: 100%;
+      height: 100%;
+      position: relative;
+      z-index: 3;
+      padding: 12px;
+    }
+    .screen.active {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .led-title {
+      font-weight: 800;
+      letter-spacing: 0.5px;
+      color: #ffffff;
+      text-shadow: 0 0 10px #fb7185, 0 0 22px #e11d48;
+    }
+    .led-gold {
+      font-weight: 800;
+      letter-spacing: 0.5px;
+      color: #fffbeb;
+      text-shadow: 0 0 10px #fbbf24, 0 0 22px #f59e0b;
+    }
+
+    .glow-frame {
+      position: relative;
+      border-radius: 22px;
+      padding: 16px 18px;
+      width: 100%;
+      max-width: 560px;
+      background: rgba(20, 6, 12, 0.86);
+      border: 1.5px solid rgba(253, 164, 175, 0.55);
+      box-shadow: 0 0 26px rgba(244, 63, 94, 0.34), 0 0 50px rgba(225, 29, 72, 0.22);
+    }
+
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      justify-content: center;
+      margin-top: 12px;
+    }
+    button {
+      padding: 10px 14px;
+      border-radius: 999px;
+      border: 1.5px solid rgba(255, 228, 230, 0.55);
+      cursor: pointer;
+      background: linear-gradient(135deg, #e11d48, #881337);
+      color: #ffffff;
+      font-weight: 700;
+      font-size: 13px;
+      box-shadow: 0 0 16px rgba(244, 63, 94, 0.52);
+    }
+    button:active {
+      transform: scale(0.97);
+    }
+    button.cyan-glow {
+      background: linear-gradient(135deg, #0284c7, #1e3a8a);
+      border-color: rgba(125, 211, 252, 0.75);
+      box-shadow: 0 0 16px rgba(56, 189, 248, 0.4);
+    }
+
+    .globe-wrapper {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      width: 100%;
+      max-width: 640px;
+    }
+    .globe-canvas-box {
+      position: relative;
+      width: 240px;
+      height: 250px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+    }
+    canvas#globe3d {
+      width: 240px;
+      height: 250px;
+    }
+
+    .reindeer-parade {
+      position: fixed;
+      top: 5%;
+      left: -650px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      z-index: 6;
+      pointer-events: none;
+    }
+    .reindeer-parade.fly {
+      animation: paradeAcross 11s linear forwards;
+    }
+    @keyframes paradeAcross {
+      from { left: -650px; }
+      to { left: 112vw; }
+    }
+    .parade-trail {
+      width: 90px;
+      height: 4px;
+      border-radius: 999px;
+      background: linear-gradient(90deg, transparent, #fda4af, #fde047);
+    }
+    .parade-unit {
+      font-size: 25px;
+      letter-spacing: 3px;
+    }
+
+    canvas#scene3d {
+      position: fixed;
+      top: 0; left: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 2;
+      touch-action: none;
+    }
+    .hud-3d {
+      position: relative;
+      z-index: 5;
+      margin-top: auto;
+      margin-bottom: 10px;
+      width: 100%;
+      max-width: 680px;
+      text-align: center;
+      padding: 10px 12px;
+      border-radius: 20px;
+      background: rgba(16, 4, 9, 0.82);
+      border: 1px solid rgba(251, 113, 133, 0.45);
+    }
+
+    .letter-overlay {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(5, 1, 3, 0.92);
+      z-index: 30;
+      align-items: center;
+      justify-content: center;
+      padding: 14px;
+    }
+    .letter-overlay.open {
+      display: flex;
+    }
+    .letter-3d-stage {
+      position: relative;
+      width: 100%;
+      max-width: 580px;
+    }
+    canvas#letter-lights {
+      position: absolute;
+      top: -22px; left: -22px;
+      width: calc(100% + 44px);
+      height: calc(100% + 44px);
+      pointer-events: none;
+      z-index: 2;
+    }
+    .letter-3d-card {
+      position: relative;
+      z-index: 1;
+      border-radius: 24px;
+      padding: 28px 18px 18px;
+      background: linear-gradient(155deg, #1e0711 0%, #310a18 55%, #120612 100%);
+      border: 2px solid rgba(253, 164, 175, 0.78);
+      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.85), 0 0 36px rgba(244, 63, 94, 0.42);
+    }
+    .corner-ornament {
+      position: absolute;
+      font-size: 17px;
+    }
+    .orn-tl { top: 12px; left: 14px; }
+    .orn-tr { top: 12px; right: 50px; }
+    .orn-bl { bottom: 12px; left: 14px; }
+    .orn-br { bottom: 12px; right: 14px; }
+
+    .close-letter-btn {
+      position: absolute;
+      top: 10px;
+      right: 10px;
+      width: 34px;
+      height: 34px;
+      padding: 0;
+      border-radius: 50%;
+      font-size: 15px;
+      background: rgba(255, 255, 255, 0.16);
+      border: 1px solid rgba(253, 164, 175, 0.65);
+    }
+    .letter-ribbon {
+      display: inline-block;
+      padding: 4px 12px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.6px;
+      color: #ffe4e6;
+      background: rgba(244, 63, 94, 0.24);
+      border: 1px solid rgba(253, 164, 175, 0.6);
+      margin-bottom: 8px;
+    }
+    .letter-title {
+      font-size: 20px;
+      margin-bottom: 10px;
+    }
+    .letter-scroll {
+      max-height: 44vh;
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+      padding-right: 4px;
+    }
+    .letter-content {
+      font-size: 14.5px;
+      line-height: 1.72;
+      color: #fff1f2;
+      white-space: pre-line;
+      min-height: 150px;
+    }
+    .letter-footer-glow {
+      margin-top: 12px;
+      padding: 9px 12px;
+      border-radius: 12px;
+      background: rgba(244, 63, 94, 0.2);
+      border: 1px solid rgba(253, 164, 175, 0.55);
+      text-align: center;
+      font-size: 12.5px;
+      color: #ffe4e6;
+    }
+
+    @media (max-width: 480px) {
+      .globe-canvas-box, canvas#globe3d {
+        width: 210px;
+        height: 220px;
+      }
+      button {
+        padding: 9px 11px;
+        font-size: 12px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <canvas id="snow-canvas"></canvas>
+  <canvas id="ambient-fireflies"></canvas>
+
+  <div class="reindeer-parade" id="reindeer-parade">
+    <div class="parade-trail"></div>
+    <div class="parade-unit">🛷🎅</div>
+    <div class="parade-unit">🦌✨</div>
+    <div class="parade-unit">🦌✨</div>
+    <div class="parade-unit">🦌🌟</div>
+  </div>
+
+  <!-- MÀN 1: QUẢ CẦU NOEL 3D -->
+  <section class="screen active" id="screen-globe">
+    <div class="globe-wrapper">
+      <div class="globe-canvas-box" id="globe-click-box" onclick="window.__open3DWorld && window.__open3DWorld()">
+        <canvas id="globe3d" width="320" height="330"></canvas>
+      </div>
+
+      <div class="glow-frame">
+        <h1 class="led-title" style="font-size: 22px;">✨ Đêm Giáng Sinh An Lành ✨</h1>
+        <p style="margin-top: 6px; font-size: 13px; color: #ffe4e6;">
+          Chạm vào quả cầu tuyết 3D hoặc mở bức thư ánh sáng gửi riêng cho bạn
+        </p>
+        <div class="controls">
+          <button type="button" id="btn-open-letter-1" onclick="window.__openLetter && window.__openLetter()">💌 Mở Bức Thư Ánh Sáng</button>
+          <button type="button" id="btn-open-3d" onclick="window.__open3DWorld && window.__open3DWorld()">❤️ Trái Tim Đỏ & Cây Thông 3D</button>
+          <button type="button" class="cyan-glow" id="btn-parade-1" onclick="window.__launchParade && window.__launchParade()">🦌 Đoàn Xe Tuần Lộc</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- MÀN 2: TRÁI TIM 3D DÍNH LIỀN KHỐI TRÒN ĐẦY MÀU ĐỎ -->
+  <section class="screen" id="screen-3d">
+    <canvas id="scene3d"></canvas>
+
+    <div class="hud-3d">
+      <h2 class="led-title" id="caption-3d" style="font-size: 17px;">❤️ Trái Tim Hạt Pháo Hoa Đỏ & Vòng Sóng Ánh Sáng</h2>
+      <p style="font-size: 11.5px; color: #fecdd3; margin-top: 3px;">Kéo chuột hoặc vuốt ngón tay trên màn hình để xoay mô hình 3D</p>
+      <div class="controls" style="margin-top: 8px;">
+        <button type="button" id="btn-mode-heart" onclick="window.__switchShape && window.__switchShape('heart')">❤️ Trái Tim Đỏ</button>
+        <button type="button" class="cyan-glow" id="btn-mode-tree" onclick="window.__switchShape && window.__switchShape('tree')">🎄 Cây Thông & Quà</button>
+        <button type="button" class="cyan-glow" id="btn-open-letter-2" onclick="window.__openLetter && window.__openLetter()">💌 Đọc Thư</button>
+        <button type="button" class="cyan-glow" id="btn-parade-2" onclick="window.__launchParade && window.__launchParade()">🦌 Tuần Lộc</button>
+        <button type="button" class="cyan-glow" id="btn-back-globe" onclick="window.__backToGlobe && window.__backToGlobe()">❄ Quả Cầu</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- BỨC THƯ 3D BẰNG ÁNH SÁNG -->
+  <div class="letter-overlay" id="letter-overlay">
+    <div class="letter-3d-stage" id="letter-stage">
+      <canvas id="letter-lights"></canvas>
+      <div class="letter-3d-card" id="letter-card">
+        <span class="corner-ornament orn-tl">❄️✨</span>
+        <span class="corner-ornament orn-tr">🎄🌟</span>
+        <span class="corner-ornament orn-bl">🕯️✨</span>
+        <span class="corner-ornament orn-br">🎁💫</span>
+        <button type="button" class="close-letter-btn" id="btn-close-letter" onclick="window.__closeLetter && window.__closeLetter()">✕</button>
+
+        <div class="letter-ribbon">✨ MERRY CHRISTMAS • GỬI NGƯỜI ĐẶC BIỆT ✨</div>
+        <h2 class="letter-title led-gold">Thư Chúc Giáng Sinh Ấm Áp</h2>
+
+        <div class="letter-scroll">
+          <div class="letter-content" id="letter-text"></div>
+        </div>
+
+        <div class="letter-footer-glow">
+          🌟 Chúc bạn một mùa Giáng sinh ngập tràn yêu thương, bình yên và tỏa sáng như những ánh đèn đêm nay! 🌟
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      var raf = window.requestAnimationFrame ||
+        window.webkitRequestAnimationFrame ||
+        window.mozRequestAnimationFrame ||
+        function (cb) { return setTimeout(function () { cb(Date.now()); }, 16); };
+
+      var cancelRaf = window.cancelAnimationFrame ||
+        window.webkitCancelAnimationFrame ||
+        window.mozCancelAnimationFrame ||
+        function (id) { clearTimeout(id); };
+
+      function getNow() {
+        return Date.now();
+      }
+
+      function detectMobile() {
+        var w = window.innerWidth || document.documentElement.clientWidth || 1024;
+        return w <= 768 || ('ontouchstart' in window) || (navigator.maxTouchPoints > 0);
+      }
+
+      function getSafeDimensions() {
+        var w = window.innerWidth || document.documentElement.clientWidth || 390;
+        var h = window.innerHeight || document.documentElement.clientHeight || 844;
+        return { w: Math.max(280, w), h: Math.max(400, h) };
+      }
+
+      function initApp() {
+        var isMobile = detectMobile();
+
+        /* 1. TUYẾT RƠI 6 CÁNH */
+        var snowCanvas = document.getElementById('snow-canvas');
+        var snowCtx = snowCanvas.getContext('2d');
+        var snowflakes = [];
+
+        function initSnow() {
+          var dim = getSafeDimensions();
+          snowCanvas.width = dim.w;
+          snowCanvas.height = dim.h;
+          var count = isMobile ? 28 : 60;
+          snowflakes = [];
+          for (var i = 0; i < count; i++) {
+            snowflakes.push({
+              x: Math.random() * dim.w,
+              y: Math.random() * dim.h,
+              r: Math.random() * 3.0 + 2.0,
+              speedY: Math.random() * 0.72 + 0.35,
+              speedX: (Math.random() - 0.5) * 0.35,
+              angle: Math.random() * Math.PI * 2,
+              spin: (Math.random() - 0.5) * 0.02,
+              alpha: Math.random() * 0.38 + 0.22
+            });
+          }
+        }
+
+        function drawSnowflakeCrystal(ctx, x, y, radius, angle, alpha) {
+          ctx.save();
+          ctx.translate(x, y);
+          ctx.rotate(angle);
+          ctx.strokeStyle = 'rgba(255, 228, 230, ' + alpha + ')';
+          ctx.lineWidth = Math.max(1, radius * 0.16);
+          for (var i = 0; i < 6; i++) {
+            ctx.rotate(Math.PI / 3);
+            ctx.beginPath();
+            ctx.moveTo(0, 0);
+            ctx.lineTo(0, -radius);
+            ctx.moveTo(0, -radius * 0.55);
+            ctx.lineTo(-radius * 0.28, -radius * 0.78);
+            ctx.moveTo(0, -radius * 0.55);
+            ctx.lineTo(radius * 0.28, -radius * 0.78);
+            ctx.stroke();
+          }
+          ctx.restore();
+        }
+
+        function animateSnow() {
+          snowCtx.clearRect(0, 0, snowCanvas.width, snowCanvas.height);
+          for (var i = 0; i < snowflakes.length; i++) {
+            var f = snowflakes[i];
+            f.y += f.speedY;
+            f.x += f.speedX + Math.sin(f.angle) * 0.2;
+            f.angle += f.spin;
+            if (f.y > snowCanvas.height + 15) {
+              f.y = -15;
+              f.x = Math.random() * snowCanvas.width;
+            }
+            if (f.x > snowCanvas.width + 15) f.x = -15;
+            if (f.x < -15) f.x = snowCanvas.width + 15;
+            drawSnowflakeCrystal(snowCtx, f.x, f.y, f.r, f.angle, f.alpha);
+          }
+          raf(animateSnow);
+        }
+
+        /* 2. ĐOM ĐÓM ĐỎ HỒNG & TRẮNG LẤP LÁNH */
+        var ffCanvas = document.getElementById('ambient-fireflies');
+        var ffCtx = ffCanvas.getContext('2d');
+        var fireflies = [];
+
+        function initFireflies() {
+          var dim = getSafeDimensions();
+          ffCanvas.width = dim.w;
+          ffCanvas.height = dim.h;
+          var colors = ['#ffe4e6', '#fda4af', '#fb7185', '#f43f5e', '#ffffff'];
+          var count = isMobile ? 25 : 48;
+          fireflies = [];
+          for (var i = 0; i < count; i++) {
+            fireflies.push({
+              x: Math.random() * dim.w,
+              y: Math.random() * dim.h,
+              vx: (Math.random() - 0.5) * 0.36,
+              vy: (Math.random() - 0.5) * 0.36,
+              size: Math.random() * 1.5 + 0.7,
+              phase: Math.random() * Math.PI * 2,
+              color: colors[i % colors.length]
+            });
+          }
+        }
+
+        function animateFireflies() {
+          var t = getNow();
+          ffCtx.clearRect(0, 0, ffCanvas.width, ffCanvas.height);
+          for (var i = 0; i < fireflies.length; i++) {
+            var p = fireflies[i];
+            p.x += p.vx + Math.sin(t * 0.001 + p.phase) * 0.16;
+            p.y += p.vy + Math.cos(t * 0.0012 + p.phase) * 0.16;
+            if (p.x < 0) p.x = ffCanvas.width;
+            if (p.x > ffCanvas.width) p.x = 0;
+            if (p.y < 0) p.y = ffCanvas.height;
+            if (p.y > ffCanvas.height) p.y = 0;
+
+            var glow = 0.25 + 0.75 * Math.abs(Math.sin(t * 0.0032 + p.phase));
+            ffCtx.save();
+            ffCtx.globalAlpha = glow;
+            ffCtx.fillStyle = p.color;
+            ffCtx.beginPath();
+            ffCtx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+            ffCtx.fill();
+            ffCtx.restore();
+          }
+          raf(animateFireflies);
+        }
+
+        /* 3. QUẢ CẦU NOEL 3D */
+        var globeCanvas = document.getElementById('globe3d');
+        var gCtx = globeCanvas.getContext('2d');
+        var globeParticles = [];
+        var globeSnow = [];
+        for (var gs = 0; gs < 45; gs++) {
+          globeSnow.push({
+            x: (Math.random() - 0.5) * 200,
+            y: (Math.random() - 0.5) * 200,
+            z: (Math.random() - 0.5) * 200,
+            vy: Math.random() * 0.85 + 0.35,
+            r: Math.random() * 2.0 + 1
+          });
+        }
+
+        var globePalette = ['#4ade80', '#fde047', '#fb7185', '#38bdf8', '#ffffff'];
+        for (var i = 0; i < 250; i++) {
+          if (i < 22) {
+            var a = (i / 22) * Math.PI * 2;
+            var rad = i % 2 === 0 ? 11 : 4.5;
+            globeParticles.push({
+              x: Math.cos(a) * rad,
+              y: -74 + Math.sin(a) * rad,
+              z: 0,
+              color: '#fef08a',
+              size: 2.8
+            });
+          } else {
+            var t = (i - 22) / 228;
+            var y = -62 + t * 130;
+            var r = t * 60 * (0.75 + 0.25 * Math.sin(t * Math.PI * 8));
+            var ang = t * Math.PI * 14 + (i % 5);
+            globeParticles.push({
+              x: Math.cos(ang) * r,
+              y: y,
+              z: Math.sin(ang) * r,
+              color: globePalette[i % globePalette.length],
+              size: i % 5 === 0 ? 2.8 : 1.8
+            });
+          }
+        }
+
+        var globeRot = 0;
+        function renderGlobe3D() {
+          var t = getNow();
+          gCtx.clearRect(0, 0, globeCanvas.width, globeCanvas.height);
+          var cx = 160, cy = 152, R = 124;
+          globeRot += 0.018;
+
+          var outerGlow = gCtx.createRadialGradient(cx, cy, R * 0.35, cx, cy, R * 1.25);
+          outerGlow.addColorStop(0, 'rgba(244, 63, 94, 0.35)');
+          outerGlow.addColorStop(0.7, 'rgba(225, 29, 72, 0.16)');
+          outerGlow.addColorStop(1, 'rgba(0, 0, 0, 0)');
+          gCtx.fillStyle = outerGlow;
+          gCtx.beginPath();
+          gCtx.arc(cx, cy, R * 1.25, 0, Math.PI * 2);
+          gCtx.fill();
+
+          var glassGrad = gCtx.createRadialGradient(cx - 40, cy - 45, 12, cx, cy, R);
+          glassGrad.addColorStop(0, 'rgba(255, 255, 255, 0.45)');
+          glassGrad.addColorStop(0.35, 'rgba(251, 113, 133, 0.18)');
+          glassGrad.addColorStop(0.85, 'rgba(24, 6, 12, 0.76)');
+          glassGrad.addColorStop(1, 'rgba(254, 205, 211, 0.5)');
+          gCtx.fillStyle = glassGrad;
+          gCtx.beginPath();
+          gCtx.arc(cx, cy, R, 0, Math.PI * 2);
+          gCtx.fill();
+
+          gCtx.save();
+          gCtx.beginPath();
+          gCtx.arc(cx, cy, R - 2, 0, Math.PI * 2);
+          gCtx.clip();
+
+          var snowFloor = gCtx.createLinearGradient(cx, cy + 50, cx, cy + R);
+          snowFloor.addColorStop(0, 'rgba(255, 241, 242, 0.9)');
+          snowFloor.addColorStop(1, 'rgba(253, 164, 175, 0.48)');
+          gCtx.fillStyle = snowFloor;
+          gCtx.beginPath();
+          gCtx.ellipse(cx, cy + 88, 110, 40, 0, 0, Math.PI * 2);
+          gCtx.fill();
+
+          for (var j = 0; j < globeSnow.length; j++) {
+            var s = globeSnow[j];
+            s.y += s.vy;
+            if (s.y > 80) s.y = -105;
+            var sx = cx + s.x + Math.sin(t * 0.002 + s.z) * 6;
+            var sy = cy + s.y;
+            gCtx.fillStyle = 'rgba(255,255,255,0.88)';
+            gCtx.beginPath();
+            gCtx.arc(sx, sy, s.r, 0, Math.PI * 2);
+            gCtx.fill();
+          }
+
+          var cosA = Math.cos(globeRot), sinA = Math.sin(globeRot);
+          var proj = [];
+          for (var k = 0; k < globeParticles.length; k++) {
+            var p = globeParticles[k];
+            var rx = p.x * cosA - p.z * sinA;
+            var rz = p.z * cosA + p.x * sinA;
+            var sc = 250 / (250 + rz);
+            proj.push({ x: cx + rx * sc, y: cy + p.y * sc, z: rz, sc: sc, color: p.color, size: p.size });
+          }
+          proj.sort(function (a, b) { return b.z - a.z; });
+
+          for (var m = 0; m < proj.length; m++) {
+            var pt = proj[m];
+            gCtx.fillStyle = pt.color;
+            gCtx.beginPath();
+            gCtx.arc(pt.x, pt.y, pt.size * pt.sc, 0, Math.PI * 2);
+            gCtx.fill();
+          }
+          gCtx.restore();
+
+          gCtx.strokeStyle = 'rgba(254, 205, 211, 0.78)';
+          gCtx.lineWidth = 2.5;
+          gCtx.beginPath();
+          gCtx.arc(cx, cy, R, 0, Math.PI * 2);
+          gCtx.stroke();
+
+          gCtx.strokeStyle = 'rgba(255, 255, 255, 0.58)';
+          gCtx.lineWidth = 4;
+          gCtx.lineCap = 'round';
+          gCtx.beginPath();
+          gCtx.arc(cx, cy, R - 13, -Math.PI * 0.78, -Math.PI * 0.52);
+          gCtx.stroke();
+
+          var baseGrad = gCtx.createLinearGradient(cx - 82, cy + 106, cx + 82, cy + 148);
+          baseGrad.addColorStop(0, '#78350f');
+          baseGrad.addColorStop(0.3, '#fbbf24');
+          baseGrad.addColorStop(0.5, '#fef08a');
+          baseGrad.addColorStop(0.75, '#d97706');
+          baseGrad.addColorStop(1, '#451a03');
+          gCtx.fillStyle = baseGrad;
+          gCtx.beginPath();
+          gCtx.moveTo(cx - 64, cy + 108);
+          gCtx.lineTo(cx + 64, cy + 108);
+          gCtx.lineTo(cx + 84, cy + 146);
+          gCtx.lineTo(cx - 84, cy + 146);
+          gCtx.closePath();
+          gCtx.fill();
+
+          gCtx.strokeStyle = 'rgba(254, 240, 138, 0.85)';
+          gCtx.lineWidth = 1.5;
+          gCtx.stroke();
+
+          raf(renderGlobe3D);
+        }
+
+        /* 4. TRÁI TIM 3D DÍNH LIỀN KHỐI TRÒN ĐẦY MÀU ĐỎ (CÔNG THỨC MẶT CẦU BIẾN DẠNG LIÊN TỤC) */
+        var sceneCanvas = document.getElementById('scene3d');
+        var sCtx = sceneCanvas.getContext('2d');
+        var mainParticles = [];
+        var shootingStars = [];
+        var current3DMode = 'heart';
+        var sceneAngle = 0.25;
+        var manualRotVel = 0;
+        var isDraggingScene = false;
+        var lastPointerX = 0;
+        var lastFrameTime = 0;
+        var sceneRaf = null;
+
+        function initShootingStars() {
+          var dim = getSafeDimensions();
+          shootingStars = [];
+          for (var i = 0; i < 4; i++) {
+            shootingStars.push({
+              x: Math.random() * dim.w,
+              y: Math.random() * (dim.h * 0.65),
+              vx: (i % 2 === 0 ? 1 : -1) * (2.6 + Math.random() * 1.8),
+              vy: 0.65 + Math.random() * 0.5,
+              len: 55 + Math.random() * 45,
+              delay: i * 1800,
+              active: false,
+              timer: i * 1100
+            });
+          }
+        }
+
+        function resizeScene3D() {
+          var dim = getSafeDimensions();
+          isMobile = detectMobile();
+          sceneCanvas.width = dim.w;
+          sceneCanvas.height = dim.h;
+          initShootingStars();
+          buildScene3D(current3DMode);
+        }
+
+        function createGiftBoxPoint(idx, boxIndex) {
+          var boxes = [
+            { cx: -115, cy: 205, cz: 55, w: 54, h: 46, d: 54, mainColor: '#f43f5e', ribbonColor: '#fde047' },
+            { cx: 112, cy: 208, cz: 48, w: 58, h: 48, d: 52, mainColor: '#38bdf8', ribbonColor: '#ffffff' },
+            { cx: -52, cy: 214, cz: -88, w: 48, h: 40, d: 48, mainColor: '#ef4444', ribbonColor: '#fde047' },
+            { cx: 58, cy: 212, cz: -82, w: 50, h: 42, d: 50, mainColor: '#34d399', ribbonColor: '#fb7185' }
+          ];
+          var b = boxes[boxIndex % boxes.length];
+          var face = idx % 6;
+          var u = (((idx * 37) % 100) / 100 - 0.5);
+          var v = (((idx * 73) % 100) / 100 - 0.5);
+          var lx = 0, ly = 0, lz = 0;
+
+          if (face === 0) { lx = u * b.w; ly = v * b.h; lz = b.d / 2; }
+          else if (face === 1) { lx = u * b.w; ly = v * b.h; lz = -b.d / 2; }
+          else if (face === 2) { lx = b.w / 2; ly = v * b.h; lz = u * b.d; }
+          else if (face === 3) { lx = -b.w / 2; ly = v * b.h; lz = u * b.d; }
+          else if (face === 4) { lx = u * b.w; ly = -b.h / 2; lz = v * b.d; }
+          else { lx = u * b.w; ly = b.h / 2; lz = v * b.d; }
+
+          var isRibbon = Math.abs(lx) < 5.5 || Math.abs(lz) < 5.5 || (face === 4 && Math.abs(lx) < 8 && Math.abs(lz) < 8);
+          return {
+            x: b.cx + lx,
+            y: b.cy + ly,
+            z: b.cz + lz,
+            color: isRibbon ? b.ribbonColor : b.mainColor,
+            size: isRibbon ? 2.4 : 1.9
+          };
+        }
+
+        function getTarget3D(mode, i, total) {
+          var dim = getSafeDimensions();
+          var minDim = Math.min(dim.w, dim.h);
+          var s = Math.max(0.58, Math.min(1.26, minDim / 680));
+
+          if (mode === 'heart') {
+            var heartLimit = Math.floor(total * 0.70);
+            var rippleLimit = Math.floor(total * 0.91);
+            var burstLimit = Math.floor(total * 0.96);
+
+            if (i < heartLimit) {
+              /* Phân bố điểm Fibonacci Sphere liên tục và biến dạng mượt thành trái tim tròn đầy 100% dính liền */
+              var idx = i;
+              var n = heartLimit;
+              var goldenAngle = 2.399963229728653;
+
+              /* zSphere từ -1 (đỉnh trên) đến +1 (đáy nhọn) phủ kín toàn bộ khối */
+              var yNorm = 1 - (2 * ((idx + 0.5) / n)); /* từ +1 (trên) xuống -1 (dưới) */
+              var rHoriz = Math.sqrt(Math.max(0, 1 - yNorm * yNorm));
+              var theta = idx * goldenAngle;
+
+              var sx = rHoriz * Math.cos(theta);
+              var sz = rHoriz * Math.sin(theta);
+              var sy = yNorm;
+
+              /* Lớp vỏ & thể tích bên trong để trái tim dày đặc, không bao giờ rỗng hay hở khe */
+              var rawShell = ((idx * 47) % 1000) / 1000;
+              var vol = 0.58 + 0.42 * Math.pow(rawShell, 0.25);
+
+              /* Biến dạng khối cầu thành trái tim tròn đầy đặn, 2 bầu tim dính liền nhau ở giữa:
+                 1. Phần trên (sy > 0) lõm nhẹ ở rãnh giữa (tạo khe chữ V mềm mại) và phình tròn 2 bên
+                 2. Phần dưới (sy < 0) thuôn tròn dần xuống đáy tim */
+              var absX = Math.abs(sx);
+              var topArch = 0.42 * Math.pow(absX, 0.82) * Math.max(0, 1 + sy * 0.35);
+              var bottomTaper = (sy < 0) ? (1 - 0.52 * Math.pow(-sy, 1.35)) : (1 + 0.14 * Math.sin(sy * Math.PI));
+
+              var hx = sx * 1.18 * bottomTaper * vol;
+              var hz = sz * 0.78 * bottomTaper * vol;
+              var hy = (sy * 0.96 + topArch - 0.16) * vol;
+
+              /* Tia lông vũ / hạt pháo hoa đỏ bung nhẹ ở viền ngoài */
+              var bristle = (rawShell > 0.76) ? (1.0 + (((idx * 29) % 100) / 720)) : 1.0;
+              var scaleHeart = 186 * s * bristle;
+
+              var rimColors = ['#ffffff', '#ffe4e6', '#fecdd3', '#fda4af', '#fb7185', '#ff1e42'];
+              var midColors = ['#f43f5e', '#ef4444', '#dc2626', '#e11d48'];
+              var coreColors = ['#b91c1c', '#991b1b', '#881337', '#7f1d1d'];
+
+              var pColor, pSize;
+              if (rawShell > 0.78) {
+                pColor = rimColors[idx % rimColors.length];
+                pSize = 2.05 + (idx % 3) * 0.38;
+              } else if (rawShell > 0.52) {
+                pColor = midColors[idx % midColors.length];
+                pSize = 1.85;
+              } else {
+                pColor = coreColors[idx % coreColors.length];
+                pSize = 1.6;
+              }
+
+              return {
+                x: hx * scaleHeart,
+                y: (-hy * scaleHeart) - 34 * s,
+                z: hz * scaleHeart,
+                color: pColor,
+                size: pSize,
+                kind: 'heart',
+                isRim: rawShell > 0.78
+              };
+            } else if (i < rippleLimit) {
+              /* Đĩa sóng nước đồng tâm màu đỏ hồng & trắng phát sáng phía dưới */
+              var rIdx = i - heartLimit;
+              var rCount = Math.max(1, rippleLimit - heartLimit);
+              var totalRings = 9;
+              var ringIndex = rIdx % totalRings;
+              var posInRing = Math.floor(rIdx / totalRings);
+              var pointsPerRing = Math.max(1, Math.floor(rCount / totalRings));
+
+              var baseR = (30 + ringIndex * 26.5) * s;
+              var thetaR = (posInRing / pointsPerRing) * Math.PI * 2 + ringIndex * 0.45;
+              var jitterR = (((rIdx * 19) % 100) / 100 - 0.5) * 3.0 * s;
+              var radius = baseR + jitterR;
+
+              var rippleBright = ['#ffffff', '#ffe4e6', '#fecdd3', '#fda4af'];
+              var rippleOuter = ['#fb7185', '#f43f5e', '#ef4444', '#fecdd3'];
+
+              return {
+                x: Math.cos(thetaR) * radius,
+                y: 222 * s,
+                z: Math.sin(thetaR) * radius,
+                color: (ringIndex <= 2) ? rippleBright[rIdx % rippleBright.length] : rippleOuter[rIdx % rippleOuter.length],
+                size: (ringIndex <= 2) ? 2.15 : 1.75,
+                kind: 'ripple',
+                ringIdx: ringIndex,
+                isRim: ringIndex <= 2
+              };
+            } else if (i < burstLimit) {
+              /* Chùm pháo hoa đỏ nhỏ nổ phía trên bên trái giống ảnh mẫu */
+              var bIdx = i - rippleLimit;
+              var bPhi = Math.acos(1 - 2 * ((bIdx * 0.61803398875) % 1));
+              var bTheta = bIdx * 2.39996;
+              var bRad = (20 + (bIdx % 9) * 7.2) * s;
+              return {
+                x: (-135 * s) + Math.sin(bPhi) * Math.cos(bTheta) * bRad,
+                y: (-285 * s) + Math.cos(bPhi) * bRad,
+                z: Math.sin(bPhi) * Math.sin(bTheta) * bRad,
+                color: (bIdx % 3 === 0) ? '#ffe4e6' : ((bIdx % 2 === 0) ? '#fb7185' : '#ef4444'),
+                size: 1.55,
+                kind: 'burst',
+                isRim: bIdx % 4 === 0
+              };
+            } else {
+              /* Hạt bụi ánh sáng đỏ rơi từ đáy trái tim xuống mặt sóng */
+              var dustIdx = i - burstLimit;
+              var ang = dustIdx * 2.39996;
+              var rad = (18 + (dustIdx % 11) * 9.5) * s;
+              var yOff = (145 + ((dustIdx * 29) % 80)) * s;
+              return {
+                x: Math.cos(ang) * rad,
+                y: yOff,
+                z: Math.sin(ang) * rad,
+                color: (dustIdx % 2 === 0) ? '#ffffff' : '#fda4af',
+                size: 1.55,
+                kind: 'dust',
+                isRim: false
+              };
+            }
+          } else {
+            var starEnd = Math.floor(total * 0.048);
+            var treeEnd = Math.floor(total * 0.69);
+            var trunkEnd = Math.floor(total * 0.74);
+            var giftEnd = Math.floor(total * 0.945);
+
+            if (i < starEnd) {
+              var starAngle = (i / Math.max(1, starEnd)) * Math.PI * 2;
+              var spike = Math.cos(starAngle * 5);
+              var rOuter = 24 * s;
+              var rInner = 9.5 * s;
+              var radStar = rInner + (rOuter - rInner) * Math.pow(Math.max(0, spike), 1.6);
+              return {
+                x: Math.cos(starAngle - Math.PI / 2) * radStar,
+                y: (-255 + Math.sin(starAngle - Math.PI / 2) * radStar) * s,
+                z: Math.sin(starAngle * 5) * 5 * s,
+                color: '#fef08a',
+                size: 2.6,
+                kind: 'tree',
+                isRim: true
+              };
+            }
+            if (i < treeEnd) {
+              var idxTree = i - starEnd;
+              var treeCount = Math.max(1, treeEnd - starEnd);
+              var t = idxTree / treeCount;
+              var y = (-230 + t * 425) * s;
+              var coneRadius = 195 * Math.pow(t, 0.85) * s;
+
+              if (idxTree % 4 === 0) {
+                var ribbonAngle = t * Math.PI * 16 + (idxTree % 2) * Math.PI;
+                return {
+                  x: Math.cos(ribbonAngle) * (coneRadius + 3 * s),
+                  y: y,
+                  z: Math.sin(ribbonAngle) * (coneRadius + 3 * s),
+                  color: (idxTree % 8 === 0) ? '#fde047' : '#f43f5e',
+                  size: 2.7,
+                  kind: 'tree',
+                  isRim: true
+                };
+              } else {
+                var spiral = t * Math.PI * 28 + (idxTree % 11) * 0.57;
+                var tierWave = 0.78 + 0.22 * Math.abs(Math.sin(t * Math.PI * 10));
+                var r = coneRadius * tierWave * (0.45 + 0.55 * ((idxTree * 31) % 100) / 100);
+                var treeColors = ['#4ade80', '#22c55e', '#86efac', '#38bdf8', '#ffffff', '#fde047'];
+                return {
+                  x: Math.cos(spiral) * r,
+                  y: y,
+                  z: Math.sin(spiral) * r,
+                  color: treeColors[idxTree % treeColors.length],
+                  size: (idxTree % 11 === 0) ? 2.5 : 1.9,
+                  kind: 'tree',
+                  isRim: idxTree % 11 === 0
+                };
+              }
+            }
+            if (i < trunkEnd) {
+              var tTrunk = (i - treeEnd) / Math.max(1, trunkEnd - treeEnd);
+              var angTrunk = i * 2.39996;
+              var rTrunk = 22 * s;
+              return {
+                x: Math.cos(angTrunk) * rTrunk,
+                y: (192 + tTrunk * 42) * s,
+                z: Math.sin(angTrunk) * rTrunk,
+                color: '#f59e0b',
+                size: 2.1,
+                kind: 'tree',
+                isRim: false
+              };
+            }
+            if (i < giftEnd) {
+              var giftIdx = i - trunkEnd;
+              var gp = createGiftBoxPoint(giftIdx, giftIdx % 4);
+              return {
+                x: gp.x * s,
+                y: gp.y * s,
+                z: gp.z * s,
+                color: gp.color,
+                size: gp.size,
+                kind: 'tree',
+                isRim: true
+              };
+            }
+            var dustIdx2 = i - giftEnd;
+            var angDust = dustIdx2 * 2.39996;
+            var radDust = (225 + (dustIdx2 % 8) * 16) * s;
+            var yOffDust = (-220 + ((dustIdx2 % 100) / 100) * 460) * s;
+            return {
+              x: Math.cos(angDust) * radDust,
+              y: yOffDust,
+              z: Math.sin(angDust) * radDust,
+              color: (dustIdx2 % 2 === 0) ? '#fde047' : '#7dd3fc',
+              size: 1.6,
+              kind: 'dust',
+              isRim: false
+            };
+          }
+        }
+
+        function buildScene3D(mode) {
+          current3DMode = mode;
+          var total = isMobile ? 1600 : 2800;
+
+          var nextParticles = [];
+          for (var i = 0; i < total; i++) {
+            var target = getTarget3D(mode, i, total);
+            var prev = mainParticles[i] || {
+              x: (Math.random() - 0.5) * 600,
+              y: (Math.random() - 0.5) * 600,
+              z: (Math.random() - 0.5) * 600
+            };
+            nextParticles.push({
+              x: prev.x, y: prev.y, z: prev.z,
+              tx: target.x, ty: target.y, tz: target.z,
+              color: target.color,
+              size: target.size,
+              kind: target.kind || 'tree',
+              ringIdx: target.ringIdx || 0,
+              isRim: target.isRim || false,
+              phase: i * 0.23
+            });
+          }
+          mainParticles = nextParticles;
+
+          document.getElementById('caption-3d').textContent = mode === 'heart'
+            ? '❤️ Trái Tim Hạt Pháo Hoa Đỏ & Vòng Sóng Ánh Sáng'
+            : '🎄 Cây Thông Noel 3D & Hộp Quà Ánh Sáng';
+        }
+
+        function handleDragStart(clientX) {
+          isDraggingScene = true;
+          lastPointerX = clientX;
+        }
+        function handleDragMove(clientX) {
+          if (!isDraggingScene) return;
+          var dx = clientX - lastPointerX;
+          lastPointerX = clientX;
+          sceneAngle += dx * 0.009;
+          manualRotVel = dx * 0.016;
+        }
+        function handleDragEnd() {
+          isDraggingScene = false;
+        }
+
+        sceneCanvas.addEventListener('mousedown', function (e) { handleDragStart(e.clientX); });
+        window.addEventListener('mousemove', function (e) { handleDragMove(e.clientX); });
+        window.addEventListener('mouseup', handleDragEnd);
+
+        sceneCanvas.addEventListener('touchstart', function (e) {
+          if (e.touches && e.touches.length > 0) {
+            handleDragStart(e.touches[0].clientX);
+          }
+        }, { passive: true });
+        sceneCanvas.addEventListener('touchmove', function (e) {
+          if (e.touches && e.touches.length > 0) {
+            handleDragMove(e.touches[0].clientX);
+          }
+        }, { passive: true });
+        sceneCanvas.addEventListener('touchend', handleDragEnd);
+
+        function renderShootingStars(ctx, w, h, dt) {
+          for (var i = 0; i < shootingStars.length; i++) {
+            var st = shootingStars[i];
+            if (!st.active) {
+              st.timer += dt * 1000;
+              if (st.timer > st.delay) {
+                st.active = true;
+                st.timer = 0;
+                st.x = (i % 2 === 0) ? -40 : w + 40;
+                st.y = h * (0.18 + (i * 0.14));
+              }
+            } else {
+              st.x += st.vx * (dt * 60);
+              st.y += st.vy * (dt * 60);
+
+              var grad = ctx.createLinearGradient(st.x, st.y, st.x - st.vx * 14, st.y - st.vy * 14);
+              grad.addColorStop(0, 'rgba(255, 255, 255, 0.95)');
+              grad.addColorStop(0.4, 'rgba(253, 164, 175, 0.65)');
+              grad.addColorStop(1, 'rgba(244, 63, 94, 0)');
+
+              ctx.save();
+              ctx.strokeStyle = grad;
+              ctx.lineWidth = 2;
+              ctx.lineCap = 'round';
+              ctx.beginPath();
+              ctx.moveTo(st.x, st.y);
+              ctx.lineTo(st.x - st.vx * 14, st.y - st.vy * 14);
+              ctx.stroke();
+              ctx.restore();
+
+              if (st.x < -120 || st.x > w + 120 || st.y > h + 120) {
+                st.active = false;
+                st.delay = 2200 + Math.random() * 2500;
+              }
+            }
+          }
+        }
+
+        function renderScene3D() {
+          var now = getNow();
+          var dt = lastFrameTime ? Math.min(0.05, (now - lastFrameTime) / 1000) : 0.016;
+          lastFrameTime = now;
+
+          var w = sceneCanvas.width;
+          var h = sceneCanvas.height;
+          if (!w || !h) {
+            resizeScene3D();
+            w = sceneCanvas.width;
+            h = sceneCanvas.height;
+          }
+
+          sCtx.clearRect(0, 0, w, h);
+
+          if (!isDraggingScene) {
+            sceneAngle += dt * 0.52 + manualRotVel * dt;
+            manualRotVel *= 0.92;
+          }
+
+          var pulseWave = Math.pow(Math.sin(now * 0.0036), 4);
+          var beatScale = (current3DMode === 'heart') ? (1 + 0.044 * pulseWave) : 1;
+
+          var cx = w / 2;
+          var cy = h / 2 - (isMobile ? 45 : 28);
+          var fov = 700;
+          var cosA = Math.cos(sceneAngle);
+          var sinA = Math.sin(sceneAngle);
+
+          var ambientGlow = sCtx.createRadialGradient(cx, cy - 25, 10, cx, cy - 25, isMobile ? 195 : 310);
+          if (current3DMode === 'heart') {
+            ambientGlow.addColorStop(0, 'rgba(244, 63, 94, 0.22)');
+            ambientGlow.addColorStop(0.55, 'rgba(190, 18, 60, 0.09)');
+          } else {
+            ambientGlow.addColorStop(0, 'rgba(253, 224, 71, 0.12)');
+            ambientGlow.addColorStop(0.55, 'rgba(56, 189, 248, 0.06)');
+          }
+          ambientGlow.addColorStop(1, 'rgba(0, 0, 0, 0)');
+          sCtx.fillStyle = ambientGlow;
+          sCtx.fillRect(0, 0, w, h);
+
+          if (current3DMode === 'heart') {
+            renderShootingStars(sCtx, w, h, dt);
+          }
+
+          var lerp = 1 - Math.exp(-5.8 * dt);
+          var len = mainParticles.length;
+          var drawList = new Array(len);
+
+          for (var i = 0; i < len; i++) {
+            var p = mainParticles[i];
+            p.x += (p.tx - p.x) * lerp;
+            p.y += (p.ty - p.y) * lerp;
+            p.z += (p.tz - p.z) * lerp;
+
+            var px = p.x;
+            var py = p.y;
+            var pz = p.z;
+
+            if (p.kind === 'heart') {
+              px *= beatScale;
+              py *= beatScale;
+              pz *= beatScale;
+            } else if (p.kind === 'ripple') {
+              var rippleExpand = 1 + 0.025 * Math.sin(now * 0.0042 - p.ringIdx * 0.85);
+              px *= rippleExpand;
+              pz *= rippleExpand;
+              py += Math.sin(now * 0.0045 - p.ringIdx * 0.9) * 2.2;
+            } else if (p.kind === 'burst') {
+              var burstBreath = 1 + 0.08 * Math.sin(now * 0.003 + p.phase);
+              px = p.x * burstBreath;
+              py = p.y;
+              pz = p.z * burstBreath;
+            }
+
+            var rx = px * cosA - pz * sinA;
+            var rz = pz * cosA + px * sinA;
+
+            var tilt = (current3DMode === 'heart') ? 0.22 : 0.10;
+            var cosT = Math.cos(tilt);
+            var sinT = Math.sin(tilt);
+            var ry = py * cosT - rz * sinT;
+            var rzTilted = rz * cosT + py * sinT;
+
+            var sc = fov / Math.max(120, fov + rzTilted + 360);
+            var sx = cx + rx * sc;
+            var sy = cy + ry * sc;
+            var twinkle = 0.68 + 0.32 * Math.sin(now * 0.007 + p.phase);
+
+            drawList[i] = {
+              sx: sx, sy: sy, rz: rzTilted,
+              color: p.color,
+              radius: Math.max(0.9, p.size * sc),
+              isRim: p.isRim,
+              alpha: Math.max(0.35, Math.min(1, twinkle * (0.65 + 0.35 * sc)))
+            };
+          }
+
+          drawList.sort(function (a, b) { return b.rz - a.rz; });
+
+          for (var j = 0; j < len; j++) {
+            var item = drawList[j];
+            if (item.isRim) {
+              sCtx.globalAlpha = item.alpha * 0.25;
+              sCtx.fillStyle = item.color;
+              sCtx.beginPath();
+              sCtx.arc(item.sx, item.sy, item.radius * 2.2, 0, Math.PI * 2);
+              sCtx.fill();
+            }
+            sCtx.globalAlpha = item.alpha;
+            sCtx.fillStyle = item.color;
+            sCtx.beginPath();
+            sCtx.arc(item.sx, item.sy, item.radius, 0, Math.PI * 2);
+            sCtx.fill();
+          }
+          sCtx.globalAlpha = 1;
+
+          sceneRaf = raf(renderScene3D);
+        }
+
+        function switchShape3D(mode) {
+          buildScene3D(mode);
+        }
+
+        /* 5. BỨC THƯ 3D BẰNG ÁNH SÁNG */
+        var emotionalLetterText = [
+          "Gửi người thương mến của mùa đông năm nay,",
+          "",
+          "Vậy là một mùa Giáng sinh nữa lại khẽ khàng gõ cửa, mang theo những cơn gió se lạnh và ánh đèn lung linh khắp phố phường. Giữa những ngày cuối năm bận rộn và vội vã, điều làm mình thấy ấm áp và bình yên nhất chính là khi nghĩ về bạn.",
+          "",
+          "Cảm ơn bạn vì đã xuất hiện, đã luôn lắng nghe, sẻ chia và ở bên cạnh như một ngọn đèn nhỏ dịu dàng sưởi ấm những ngày lạnh giá nhất. Có những khoảnh khắc giản dị thôi, nhưng chỉ cần có bạn đồng hành cũng đủ trở thành kỷ niệm đẹp đẽ mà mình luôn trân trọng.",
+          "",
+          "Đêm Noel này, dưới bầu trời đầy tuyết rơi và muôn ngàn ánh sáng lấp lánh, mình chỉ muốn gửi đến bạn những điều chân thành nhất: Chúc bạn luôn mạnh khỏe, trái tim lúc nào cũng ngập tràn niềm vui, nụ cười luôn rạng rỡ trên môi và mọi ước mơ ấp ủ đều sớm trở thành hiện thực.",
+          "",
+          "Mong rằng không chỉ riêng đêm Giáng sinh hôm nay, mà suốt cả bốn mùa sau này, bạn vẫn luôn được yêu thương, che chở và bình yên trong từng khoảnh khắc.",
+          "",
+          "Giáng sinh an lành và hạnh phúc thật nhiều nhé! ❤️🎄"
+        ].join("\n");
+
+        var letterLightsCanvas = document.getElementById('letter-lights');
+        var llCtx = letterLightsCanvas.getContext('2d');
+        var letterLightRaf = null;
+        var letterDots = [];
+
+        function initLetterLights() {
+          var stage = document.getElementById('letter-stage');
+          var rect = stage.getBoundingClientRect();
+          var w = Math.max(280, rect.width || 540);
+          var h = Math.max(240, rect.height || 380);
+          letterLightsCanvas.width = w + 44;
+          letterLightsCanvas.height = h + 44;
+
+          var colors = ['#fda4af', '#fb7185', '#fde047', '#ffffff', '#f43f5e'];
+          letterDots = [];
+          for (var i = 0; i < 48; i++) {
+            letterDots.push({
+              progress: i / 48,
+              speed: 0.0012,
+              size: (i % 3 === 0) ? 2.8 : 1.9,
+              color: colors[i % colors.length],
+              phase: i * 0.4
+            });
+          }
+        }
+
+        function getPerimeterPoint(t, w, h, pad) {
+          var iw = w - pad * 2;
+          var ih = h - pad * 2;
+          var perim = 2 * (iw + ih);
+          var d = (t % 1) * perim;
+          if (d < iw) return { x: pad + d, y: pad };
+          d -= iw;
+          if (d < ih) return { x: pad + iw, y: pad + d };
+          d -= ih;
+          if (d < iw) return { x: pad + iw - d, y: pad + ih };
+          d -= iw;
+          return { x: pad, y: pad + ih - d };
+        }
+
+        function animateLetterLights() {
+          var t = getNow();
+          llCtx.clearRect(0, 0, letterLightsCanvas.width, letterLightsCanvas.height);
+          var w = letterLightsCanvas.width;
+          var h = letterLightsCanvas.height;
+
+          for (var i = 0; i < letterDots.length; i++) {
+            var dot = letterDots[i];
+            dot.progress = (dot.progress + dot.speed) % 1;
+            var pos = getPerimeterPoint(dot.progress, w, h, 20);
+            var pulse = 0.55 + 0.45 * Math.sin(t * 0.006 + dot.phase);
+
+            llCtx.save();
+            llCtx.globalAlpha = pulse;
+            llCtx.fillStyle = dot.color;
+            llCtx.beginPath();
+            llCtx.arc(pos.x, pos.y, dot.size, 0, Math.PI * 2);
+            llCtx.fill();
+            llCtx.restore();
+          }
+          letterLightRaf = raf(animateLetterLights);
+        }
+
+        var letterTypingTimer = null;
+        function openLetter() {
+          clearInterval(letterTypingTimer);
+          cancelRaf(letterLightRaf);
+
+          var overlay = document.getElementById('letter-overlay');
+          var textBox = document.getElementById('letter-text');
+          textBox.textContent = '';
+          overlay.classList.add('open');
+
+          setTimeout(function () {
+            initLetterLights();
+            animateLetterLights();
+          }, 40);
+
+          var idx = 0;
+          letterTypingTimer = setInterval(function () {
+            textBox.textContent += emotionalLetterText.charAt(idx) || '';
+            idx++;
+            var scroller = textBox.parentElement;
+            scroller.scrollTop = scroller.scrollHeight;
+            if (idx >= emotionalLetterText.length) {
+              clearInterval(letterTypingTimer);
+            }
+          }, 20);
+        }
+
+        function closeLetter() {
+          clearInterval(letterTypingTimer);
+          cancelRaf(letterLightRaf);
+          document.getElementById('letter-overlay').classList.remove('open');
+        }
+
+        /* 6. ĐIỀU HƯỚNG & GÁN SỰ KIỆN TOÀN CỤC */
+        function showScreen(id) {
+          var screens = document.querySelectorAll('.screen');
+          for (var i = 0; i < screens.length; i++) {
+            screens[i].classList.remove('active');
+          }
+          document.getElementById(id).classList.add('active');
+        }
+
+        function launchParade() {
+          var parade = document.getElementById('reindeer-parade');
+          parade.classList.remove('fly');
+          void parade.offsetWidth;
+          parade.classList.add('fly');
+        }
+
+        function open3DWorld() {
+          showScreen('screen-3d');
+          lastFrameTime = 0;
+          cancelRaf(sceneRaf);
+          setTimeout(function () {
+            resizeScene3D();
+            sceneRaf = raf(renderScene3D);
+            launchParade();
+          }, 30);
+        }
+
+        function backToGlobe() {
+          cancelRaf(sceneRaf);
+          showScreen('screen-globe');
+        }
+
+        window.__openLetter = openLetter;
+        window.__closeLetter = closeLetter;
+        window.__open3DWorld = open3DWorld;
+        window.__backToGlobe = backToGlobe;
+        window.__launchParade = launchParade;
+        window.__switchShape = switchShape3D;
+
+        initSnow();
+        animateSnow();
+        initFireflies();
+        animateFireflies();
+        renderGlobe3D();
+        setTimeout(launchParade, 900);
+
+        window.addEventListener('resize', function () {
+          isMobile = detectMobile();
+          initSnow();
+          initFireflies();
+          if (document.getElementById('screen-3d').classList.contains('active')) {
+            resizeScene3D();
+          }
+          if (document.getElementById('letter-overlay').classList.contains('open')) {
+            initLetterLights();
+          }
+        });
+      }
+
+      if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', initApp);
+      } else {
+        initApp();
+      }
+    })();
+  </script>
+</body>
+</html>
